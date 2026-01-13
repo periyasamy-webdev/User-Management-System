@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>User Management System</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<style>
+/* ================= BODY & TRANSITIONS ================= */
+body { background:#f0f2f5; transition: background 0.3s, color 0.3s; color: #000; }
+body.dark { background:#121212; color: #e0e0e0; }
+
+.container { max-width:700px; margin-top:80px; }
+.d-none { display:none; }
+
+.card { background: #fff; transition: background 0.3s, color 0.3s; }
+body.dark .card { background: #1e1e1e; color: #e0e0e0; }
+
+.table { background: #fff; transition: background 0.3s, color 0.3s; }
+body.dark .table { background: #1e1e1e; color: #e0e0e0; }
+.table th, .table td { color: inherit; }
+
+.modal-content { background: #fff; transition: background 0.3s, color 0.3s; }
+body.dark .modal-content { background: #1e1e1e; color: #e0e0e0; }
+
+/* ================= DARK/LIGHT TOGGLE BUTTON ================= */
+#themeToggle {
+  position: fixed;
+  right: 20px;
+  top: 20px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: none;
+  background: #ffc107;
+  color: #000;
+  font-size: 20px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+  transition: background 0.3s, color 0.3s;
+}
+body.dark #themeToggle { background: #343a40; color: #ffc107; }
+
+</style>
+</head>
+<body>
+
+<!-- ================= DARK/LIGHT MODE TOGGLE ================= -->
+<button id="themeToggle" title="Toggle Dark/Light">🌙</button>
+
+<!-- ================= LOGIN ================= -->
+<div class="container" id="loginPage">
+  <div class="card p-4">
+    <h3 class="text-center mb-3">Login</h3>
+    <form id="loginForm">
+      <input class="form-control mb-2" id="loginEmail" type="email" placeholder="Email" required>
+      <input class="form-control mb-2" id="loginPassword" type="password" placeholder="Password" required>
+      <select class="form-select mb-3" id="loginRole" required>
+        <option value="">Select Role</option>
+        <option>Admin</option>
+        <option>User</option>
+      </select>
+      <button class="btn btn-primary w-100">Login</button>
+    </form>
+    <div class="text-center mt-3">
+      <button class="btn btn-success btn-sm" id="showRegister">Register / New User</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= REGISTER ================= -->
+<div class="container d-none" id="registerPage">
+  <div class="card p-4">
+    <h3 class="text-center mb-3">Register</h3>
+    <form id="registerForm">
+      <input class="form-control mb-2" id="regName" placeholder="Name" required>
+      <input class="form-control mb-2" id="regEmail" type="email" placeholder="Email" required>
+      <input class="form-control mb-2" id="regPassword" type="password" placeholder="Password" required>
+      <input class="form-control mb-2" id="regPhone" type="number" placeholder="Phone" required>
+      <select class="form-select mb-2" id="regRole" required>
+        <option value="">Role</option>
+        <option>Admin</option>
+        <option>User</option>
+      </select>
+
+      <div class="form-check mb-3">
+        <input class="form-check-input" type="checkbox" id="termsCheck">
+        <label class="form-check-label">I agree to the Terms & Conditions</label>
+      </div>
+
+      <button class="btn btn-success w-100">Register</button>
+    </form>
+    <div class="text-center mt-3">
+      <button class="btn btn-secondary btn-sm" id="backToLogin">Back</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= ADMIN DASHBOARD ================= -->
+<div class="container d-none" id="adminDashboard">
+  <div class="d-flex justify-content-between mb-3">
+    <h3>Admin Dashboard</h3>
+    <button class="btn btn-danger" id="logoutBtn">Logout</button>
+  </div>
+
+  <button class="btn btn-primary mb-2" id="addUserBtn" data-bs-toggle="modal" data-bs-target="#userModal">
+    Add User
+  </button>
+
+  <table class="table table-bordered">
+    <thead>
+      <tr>
+        <th>Name</th><th>Email</th><th>Phone</th><th>Role</th><th>Status</th><th>Action</th>
+      </tr>
+    </thead>
+    <tbody id="userTable"></tbody>
+  </table>
+</div>
+
+<!-- ================= USER PROFILE ================= -->
+<div class="container d-none" id="userProfile">
+  <div class="card p-4">
+    <div class="d-flex justify-content-between mb-3">
+      <h4>My Profile</h4>
+      <button class="btn btn-danger" id="logoutBtnUser">Logout</button>
+    </div>
+    <form id="profileForm">
+      <input class="form-control mb-2" id="profileName">
+      <input class="form-control mb-2" id="profileEmail" readonly>
+      <input class="form-control mb-2" id="profilePhone">
+      <input class="form-control mb-2" id="profileRole" readonly>
+      <input class="form-control mb-3" id="profileStatus" readonly>
+      <button class="btn btn-success">Update</button>
+    </form>
+  </div>
+</div>
+
+<!-- ================= USER MODAL ================= -->
+<div class="modal fade" id="userModal">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form id="userForm">
+        <div class="modal-header">
+          <h5>User</h5>
+          <button class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <input class="form-control mb-2" id="userName" placeholder="Name" required>
+          <input class="form-control mb-2" id="userEmail" type="email" placeholder="Email" required>
+          <input class="form-control mb-2" id="userPassword" type="password" placeholder="Password" required>
+          <input class="form-control mb-2" id="userPhone" placeholder="Phone" required>
+          <select class="form-select mb-2" id="userRole" required>
+            <option value="">Role</option>
+            <option>Admin</option>
+            <option>User</option>
+          </select>
+          <select class="form-select" id="userStatus" required>
+            <option value="">Status</option>
+            <option>Active</option>
+            <option>Inactive</option>
+          </select>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-success">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ================= CONFIRM MODAL ================= -->
+<div class="modal fade" id="confirmModal">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-body text-center">
+        <h5 id="confirmText"></h5>
+        <div class="mt-3">
+          <button class="btn btn-danger" id="confirmYes">Yes</button>
+          <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= ALERT MODAL ================= -->
+<div class="modal fade" id="alertModal">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-body text-center">
+        <h5 id="alertText"></h5>
+        <button class="btn btn-primary mt-3" data-bs-dismiss="modal">OK</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+  /* ================= DATA ================= */
+  // Load users from localStorage, or create default Admin
+  let users = JSON.parse(localStorage.getItem("users")) || [
+    { name: "Admin", email: "admin@example.com", password: "admin123", phone: "000", role: "Admin", status: "Active" }
+  ];
+
+  // Keep track of the currently logged-in user
+  let currentUser = null;
+
+  // Keep track of user being edited in Admin dashboard
+  let editIndex = null;
+
+  /* ================= MODALS ================= */
+  // Initialize Bootstrap modals for confirm and alert dialogs
+  const confirmModalInstance = new bootstrap.Modal(confirmModal);
+  const alertModalInstance = new bootstrap.Modal(alertModal);
+
+  // Show alert message
+  const alertBox = msg => {
+    alertText.innerText = msg;
+    alertModalInstance.show();
+  };
+
+  // Show confirm dialog with callback function if user clicks "Yes"
+  const confirmBox = (msg, cb) => {
+    confirmText.innerText = msg;
+    const newBtn = confirmYes.cloneNode(true); // clone button to remove old listeners
+    confirmYes.parentNode.replaceChild(newBtn, confirmYes);
+    newBtn.addEventListener("click", () => { 
+      if(cb) cb(); 
+      confirmModalInstance.hide(); 
+    });
+    confirmModalInstance.show();
+  };
+
+  /* ================= NAVIGATION ================= */
+  // Show Register page
+  showRegister.onclick = () => {
+    loginPage.classList.add("d-none");
+    registerPage.classList.remove("d-none");
+  };
+
+  // Go back to Login page
+  backToLogin.onclick = () => {
+    registerPage.classList.add("d-none");
+    loginPage.classList.remove("d-none");
+  };
+
+  /* ================= REGISTER ================= */
+  registerForm.onsubmit = e => {
+    e.preventDefault(); // prevent page reload
+
+    // Validate terms checkbox
+    if (!termsCheck.checked) return alertBox("You must accept Terms & Conditions");
+
+    // Validate role selection
+    if (!regRole.value) return alertBox("Please select a role");
+
+    // Ask confirmation before registering
+    confirmBox("Do you want to register this account?", () => {
+      // Check if email already exists
+      if (users.some(u => u.email === regEmail.value)) return alertBox("Email already exists");
+
+      // Add new user
+      users.push({
+        name: regName.value,
+        email: regEmail.value,
+        password: regPassword.value,
+        phone: regPhone.value,
+        role: regRole.value,
+        status: "Active"
+      });
+
+      // Save to localStorage
+      localStorage.setItem("users", JSON.stringify(users));
+
+      // Show success message
+      alertBox("Registration successful. Please login.");
+
+      // Reset form
+      registerForm.reset();
+
+      // Go back to login page
+      backToLogin.onclick();
+    });
+  };
+
+  /* ================= LOGIN ================= */
+  loginForm.onsubmit = e => {
+    e.preventDefault();
+
+    // Find user with matching email, password, role, and active status
+    const u = users.find(u => 
+      u.email === loginEmail.value &&
+      u.password === loginPassword.value &&
+      u.role === loginRole.value &&
+      u.status === "Active"
+    );
+
+    if(!u) return alertBox("Invalid credentials");
+
+    currentUser = u;
+
+    // Show Admin dashboard or User profile based on role
+    u.role === "Admin" ? showAdmin() : showProfile();
+  };
+
+  /* ================= ADMIN DASHBOARD ================= */
+  function showAdmin() {
+    loginPage.classList.add("d-none");
+    adminDashboard.classList.remove("d-none");
+    renderTable(); // Show user table
+  }
+
+  // Display all users in Admin table
+  function renderTable() {
+    userTable.innerHTML = users.map((u,i)=>`
+      <tr>
+        <td>${u.name}</td>
+        <td>${u.email}</td>
+        <td>${u.phone}</td>
+        <td>${u.role}</td>
+        <td>${u.status}</td>
+        <td>
+          <button class="btn btn-success btn-sm" onclick="editUser(${i})" data-bs-toggle="modal" data-bs-target="#userModal">Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteUser(${i})">Delete</button>
+        </td>
+      </tr>
+    `).join("");
+  }
+
+  // Reset user form for adding a new user
+  addUserBtn.onclick = () => {
+    editIndex = null;
+    userForm.reset();
+  };
+
+  /* ================= USER CRUD ================= */
+  // Load user data into modal for editing
+  function editUser(i) {
+    editIndex = i;
+    userName.value = users[i].name;
+    userEmail.value = users[i].email;
+    userPassword.value = users[i].password;
+    userPhone.value = users[i].phone;
+    userRole.value = users[i].role;
+    userStatus.value = users[i].status;
+  }
+
+  // Save or update user
+  userForm.onsubmit = e => {
+    e.preventDefault();
+
+    const data = {
+      name: userName.value.trim(),
+      email: userEmail.value.trim(),
+      password: userPassword.value,
+      phone: userPhone.value.trim(),
+      role: userRole.value,
+      status: userStatus.value
+    };
+
+    // Check if email is already used by another user
+    if(users.some((u, idx) => u.email === data.email && idx !== editIndex)) 
+      return alertBox("Email already exists for another user");
+
+    // Add new or update existing user
+    editIndex === null ? users.push(data) : users[editIndex] = data;
+
+    // Save to localStorage and close modal
+    localStorage.setItem("users", JSON.stringify(users));
+    bootstrap.Modal.getInstance(userModal).hide();
+
+    // Refresh table
+    renderTable();
+  };
+
+  // Delete user
+  function deleteUser(i){
+    // Prevent deleting yourself
+    if(users[i].email === currentUser.email) return alertBox("You cannot delete yourself");
+
+    confirmBox("Delete this user?", () => {
+      users.splice(i,1);
+      localStorage.setItem("users", JSON.stringify(users));
+      renderTable();
+    });
+  }
+
+  /* ================= PROFILE ================= */
+  function showProfile() {
+    loginPage.classList.add("d-none");
+    userProfile.classList.remove("d-none");
+
+    // Load current user's profile data
+    profileName.value = currentUser.name;
+    profileEmail.value = currentUser.email;
+    profilePhone.value = currentUser.phone;
+    profileRole.value = currentUser.role;
+    profileStatus.value = currentUser.status;
+  }
+
+  // Update profile
+  profileForm.onsubmit = e => {
+    e.preventDefault();
+    currentUser.name = profileName.value.trim();
+    currentUser.phone = profilePhone.value.trim();
+    localStorage.setItem("users", JSON.stringify(users));
+    alertBox("Profile updated");
+  };
+
+  /* ================= LOGOUT ================= */
+  logoutBtn.onclick = logoutBtnUser.onclick = () => 
+    confirmBox("Logout now?", () => location.reload());
+
+  /* ================= DARK/LIGHT MODE ================= */
+  const themeToggle = document.getElementById("themeToggle");
+
+  // Load saved theme from localStorage
+  if(localStorage.getItem("theme") === "dark") document.body.classList.add("dark");
+
+  // Update the toggle icon based on current theme
+  function updateToggleIcon() {
+    themeToggle.textContent = document.body.classList.contains("dark") ? "☀️" : "🌙";
+  }
+
+  // Toggle dark/light mode and save preference
+  themeToggle.onclick = () => {
+    document.body.classList.toggle("dark");
+    localStorage.setItem("theme", document.body.classList.contains("dark") ? "dark" : "light");
+    updateToggleIcon();
+  };
+
+  updateToggleIcon();
+</script>
+
+</body>
+</html>
